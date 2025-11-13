@@ -1,9 +1,8 @@
 import type { JWTPayload } from "hono/utils/jwt/types";
-import type { DTO, IRepository } from "../models/common.js";
+import type {  IRepository } from "../models/common.js";
 import {
   Role,
   type LoginDTO,
-  type RegisterResponse,
   type User,
   type UserRegisterDTO,
   type UserRequestDTO,
@@ -20,18 +19,22 @@ export class UserController implements IRepository<User> {
     const index = this.users.findIndex(
       (i) => i.email === item.email || i.phone === item.phone
     );
-    if (index !== -1) {
-      return null;
-    } else {
+    const savedUser=this.users[index]
+    if (index === 1 && savedUser.password) {
+      const hashedPassword=await bcrypt.hash(savedUser.password,10)
       const user: User = {
         id: uuidv4(),
         createdAt: new Date(),
         updatedAt: new Date(),
         ...item,
+        password:hashedPassword
       };
       this.users.push(user);
       return user;
+    }else{
+      return null
     }
+    
   }
 
   async findById(id: string): Promise<User | null> {
@@ -71,13 +74,11 @@ export class UserController implements IRepository<User> {
     }
   }
 
-  async register(item: UserRegisterDTO): Promise<RegisterResponse | null> {
+  async register(item: UserRegisterDTO): Promise<User | null> {
     const index = this.users.findIndex(
       (i) => i.email === item.email || i.phone === item.phone
     );
-    if (index !== -1) {
-      return null;
-    } else {
+    if(index===1 && item.password){
       const hashedPassword = await bcrypt.hash(item.password, 10);
       const user: User = {
         id: uuidv4(),
@@ -88,57 +89,37 @@ export class UserController implements IRepository<User> {
         password: hashedPassword,
       };
       this.users.push(user);
+      return user;
+    }else{
+      return null
+    }
+
+  }
+
+  async login(item: LoginDTO): Promise<string| null> {
+    const index = this.users.findIndex(
+      (t) => t.email === item.email || t.phone === item.phone
+    );
+  
+    const savedUser=this.users[index]
+    if(index===1 && savedUser.password){
+      const valid=await bcrypt.compare(item.password,savedUser.password)
+      if(valid){
       const payload: JWTPayload = {
         role: Role.client,
-        userImage: item.userImage,
-        firstname: item.firstname,
-        lastname: item.lastname,
-        email: item.email,
-        phone: item.phone,
+        userImage: savedUser.userImage,
+        firstname: savedUser.firstname,
+        lastname: savedUser.lastname,
+        email: savedUser.email,
+        phone: savedUser.phone,
         exp: Math.floor(Date.now() / 1000) + 60 * 60 * 3, // 3 hour
       };
-      const token = await sign(payload, "1234");
-      return {
-        user: {
-          ...user,
-        },
-        token: token,
-      };
-    }
-  }
-
-
-  async login(form: LoginDTO): Promise<RegisterResponse | null> {
-    const index = this.users.findIndex(
-      (t) => t.email === form.email || t.phone === form.phone
-    );
-    if (index === -1) {
-      return null;
-    } else {
-      const valid = await bcrypt.compare(
-        form.password,
-        this.users[index].password
-      );
-      if (!valid) {
-        return null;
-      } else {
-        const payload: JWTPayload = {
-          //  const payload: JWTPayload = {
-          role: Role.client,
-          userImage: this.users[index].userImage,
-          firstname: this.users[index].firstname,
-          lastname: this.users[index].lastname,
-          email: this.users[index].email,
-          phone: this.users[index].phone,
-          exp: Math.floor(Date.now() / 1000) + 60 * 60 * 3, // 3 hour
-        };
-        const token = await sign(payload, "1234");
-
-        return {
-            user:this.users[index],
-            token:token
-        }
+      const token=await sign(payload,"1234")
+      return token
+      }else{
+        return null
       }
+    }else{
+      return null
     }
-  }
-}
+}}

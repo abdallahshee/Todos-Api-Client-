@@ -7,7 +7,7 @@ export interface User extends DbItem {
   lastname: string;
   email: string;
   phone: string;
-  password: string;
+  password?: string;
   role: Role;
   createdAt: Date;
   updatedAt: Date;
@@ -17,20 +17,20 @@ export enum Role {
   admin = "Admin",
   client = "Client",
 }
-export interface RegisterResponse extends DbItem {
-  user: {
-    id: string;
-    userImage: string;
-    firstname: string;
-    lastname: string;
-    email: string;
-    phone: string;
-    role: Role;
-    createdAt: Date;
-    updatedAt:Date
-  };
-  token: string;
-}
+// export interface RegisterResponse extends DbItem {
+//   user: {
+//     id: string;
+//     userImage: string;
+//     firstname: string;
+//     lastname: string;
+//     email: string;
+//     phone: string;
+//     role: Role;
+//     createdAt: Date;
+//     updatedAt:Date
+//   };
+//   token: string;
+// }
 
 export interface UserRequestDTO
   extends DTO,

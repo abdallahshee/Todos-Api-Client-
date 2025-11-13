@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { UserController } from "../controllers/UserController.js";
+import { UserController } from "../controllers/userController.js";
 import type { LoginDTO, UserRequestDTO } from "../models/userModel.js";
 
 export const userRouter=new Hono
